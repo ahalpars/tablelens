@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TableLens — CSV Explorer</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #28243c;
+  --muted: #656174;
+  --border: #e7e3ef;
+  --accent: #5c3db8;
+  --soft: #f1ebff;
+  font: 15px/1.48 system-ui, sans-serif;
+  color: var(--ink);
+  background: #f7f6fb;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #7358ca; outline-offset: 3px; }
+.wrap { width: min(1080px, calc(100% - 42px)); margin: 0 auto; }
+.top { background: #fff; border-bottom: 1px solid var(--border); }
+.top-inner { display: flex; justify-content: space-between; align-items: center; min-height: 63px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: -.045em; font-weight: 780; text-decoration: none; }
+.logo, .upload-icon { display: grid; place-items: center; border-radius: 10px; color: white; background: var(--accent); }
+.logo { width: 31px; height: 31px; font-size: 20px; }
+.local { display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 12px; }
+.local i { width: 7px; height: 7px; border-radius: 50%; background: #3c8569; }
+main { padding: 35px 0 44px; }
+.intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(33px, 6vw, 51px); letter-spacing: -.063em; line-height: 1.02; }
+.intro p { color: var(--muted); margin-top: 9px; }
+.button { padding: 8px 13px; min-height: 38px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; font-weight: 680; cursor: pointer; white-space: nowrap; }
+.primary { background: var(--accent); color: #fff; }
+.primary:hover { background: #493096; }
+.secondary { background: #fff; border-color: var(--border); color: var(--ink); }
+.secondary:hover { background: var(--soft); }
+.button:disabled { opacity: .46; cursor: default; }
+.upload { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px dashed #baa8e7; border-radius: 12px; background: #f1ecfb; }
+.upload[data-drag="true"] { border-color: var(--accent); background: #e5d9fa; }
+.upload-icon { width: 39px; height: 39px; flex: 0 0 auto; background: #e5dafb; color: var(--accent); font-size: 22px; font-weight: 700; }
+.upload-copy { display: grid; flex: 1; }
+.upload-copy span, .delimiter { color: var(--muted); font-size: 12px; }
+.upload-actions { display: flex; align-items: center; gap: 10px; }
+.delimiter { display: flex; align-items: center; gap: 6px; }
+select, input[type="date"] { width: 100%; min-width: 0; padding: 7px 8px; background: #fff; border: 1px solid var(--border); border-radius: 7px; color: var(--ink); font-size: 13px; }
+select { padding-right: 24px; }
+.error, .loading { margin-top: 10px; color: var(--muted); }
+.error { padding: 10px 13px; border-radius: 7px; background: #ffedee; color: #8e3444; }
+.dataset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 21px 0 9px; overflow-wrap: anywhere; }
+.dataset h2 { font-size: 15px; }
+.dataset span, .panel-head span { color: var(--muted); font-size: 12px; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 13px; }
+.metrics:has(.metric-minutes:not([hidden])) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.metric, .panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+.metric { padding: 12px 15px; display: grid; }
+.metric span { color: var(--muted); font-size: 12px; }
+.metric strong { font-size: 28px; line-height: 1.15; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.metric.metric-minutes { border-color: #ddcff7; background: #f3edff; }
+.metric-minutes strong { color: #4f349e; }
+.filters { margin-bottom: 12px; }
+.filter-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.filter-controls label { flex: 1 1 125px; min-width: 0; display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+.filter-result { color: var(--muted); font-size: 12px; margin-top: 7px; }
+.filter-result[data-invalid="true"] { color: #8e3444; }
+.analysis { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px; margin-bottom: 13px; }
+.panel { min-width: 0; padding: 15px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panel h2 { font-size: 17px; letter-spacing: -.025em; }
+.chart-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 13px 0 8px; }
+.chart-controls label, .profile-control { min-width: 0; color: var(--muted); font-size: 12px; }
+.chart-controls select, .profile-control select { margin-top: 4px; }
+.profile-control { display: block; margin-top: 13px; }
+.chart-summary { color: var(--muted); font-size: 12px; margin: 8px 0; }
+.chart { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.chart li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr) auto; gap: 8px; align-items: center; }
+.chart-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.track { height: 15px; border-radius: 5px; position: relative; background: #f4f0fa; }
+.fill { position: absolute; height: 100%; border-radius: 5px; min-width: 1px; background: linear-gradient(90deg, #6345bd, #926fe0); }
+.fill.negative { background: #bd718c; }
+.chart-value, .profile-data dd, td { font-variant-numeric: tabular-nums; }
+.chart-value { font-size: 12px; }
+.profile-data { margin: 9px 0 0; }
+.profile-data div { display: flex; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid #f1eef6; font-size: 13px; }
+.profile-data dt { color: var(--muted); }
+.profile-data dd { margin: 0; font-weight: 650; }
+.table-scroll { overflow: auto; max-height: 390px; margin-top: 11px; border: 1px solid var(--border); border-radius: 7px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+th, td { min-width: 80px; max-width: 340px; padding: 8px 10px; border-bottom: 1px solid #f0edf5; overflow-wrap: anywhere; white-space: pre-line; font-size: 13px; }
+th { position: sticky; top: 0; background: #f1edf8; font-weight: 700; color: #51446e; }
+td[data-missing] { color: #985671; background: #fff7fa; }
+tbody tr:nth-child(even) td:not([data-missing]) { background: #faf9fc; }
+.paging { display: flex; justify-content: flex-end; gap: 5px; margin-top: 9px; }
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 24px); }
+  main { padding-top: 24px; }
+  .intro { align-items: flex-start; flex-wrap: wrap; }
+  .upload { flex-wrap: wrap; }
+  .upload-actions { width: 100%; justify-content: space-between; }
+  .metrics, .metrics:has(.metric-minutes:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis { grid-template-columns: 1fr; }
+}
+</style>
+  
+</head>
+<body>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="#"><span class="logo" aria-hidden="true">▦</span> TableLens</a>
+    <span class="local"><i></i> Runs locally</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>CSV Explorer</h1><p>Inspect a dataset, chart its values, and spot missing data.</p></div>
+      <button id="sample" class="button secondary" type="button">Load sample</button>
+    </div>
+    <section class="upload" id="drop" aria-label="Load a CSV file">
+      <span class="upload-icon" aria-hidden="true">↑</span>
+      <div class="upload-copy"><strong>Drop a CSV here</strong><span>Up to 5 MB</span></div>
+      <div class="upload-actions">
+        <label class="delimiter" for="delimiter">Delimiter
+          <select id="delimiter"><option value="auto">Auto detect</option><option value="comma">Comma</option>
+          <option value="semicolon">Semicolon</option><option value="tab">Tab</option><option value="pipe">Pipe</option></select>
+        </label>
+        <button id="choose" class="button primary" type="button">Choose file</button>
+        <input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" id="file" hidden>
+      </div>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="loading" class="loading" role="status" hidden>Analyzing file…</p>
+    <div id="dashboard" hidden>
+      <header class="dataset"><h2 id="filename"></h2><span id="format"></span></header>
+      <section class="panel filters" id="filters" aria-labelledby="filters-title" hidden>
+        <header class="panel-head">
+          <h2 id="filters-title">Filters</h2>
+          <button class="button secondary" type="button" id="clear-filters" disabled>Clear filters</button>
+        </header>
+        <div class="filter-controls">
+          <label id="filter-start-field" for="filter-start">From <input id="filter-start" type="date"></label>
+          <label id="filter-end-field" for="filter-end">To <input id="filter-end" type="date"></label>
+          <label id="filter-project-field" for="filter-project">Project <select id="filter-project"></select></label>
+          <label id="filter-status-field" for="filter-status">Status <select id="filter-status"></select></label>
+        </div>
+        <p id="filter-result" class="filter-result" role="status"></p>
+      </section>
+      <section class="metrics" aria-label="Dataset summary">
+        <div class="metric"><span>Rows</span><strong id="rows"></strong></div>
+        <div class="metric"><span>Columns</span><strong id="columns"></strong></div>
+        <div class="metric"><span>Missing cells</span><strong id="missing"></strong></div>
+        <div class="metric"><span>Duplicate rows</span><strong id="duplicates"></strong></div>
+        <div class="metric metric-minutes" id="minutes-metric" hidden><span>Total minutes</span><strong id="total-minutes"></strong></div>
+      </section>
+      <div class="analysis">
+        <section class="panel" aria-labelledby="chart-title">
+          <header class="panel-head"><h2 id="chart-title">Group comparison</h2></header>
+          <div class="chart-controls">
+            <label for="group">Group by <select id="group"></select></label>
+            <label for="measure">Measure <select id="measure"></select></label>
+          </div>
+          <p class="chart-summary" id="chart-summary"></p>
+          <ol id="chart" class="chart" aria-label="Group comparison values"></ol>
+        </section>
+        <section class="panel" aria-labelledby="stats-title">
+          <header class="panel-head"><h2 id="stats-title">Column statistics</h2></header>
+          <label for="profile" class="profile-control">Column <select id="profile"></select></label>
+          <dl id="profile-data" class="profile-data"></dl>
+        </section>
+      </div>
+      <section class="panel preview" aria-labelledby="table-title">
+        <header class="panel-head"><h2 id="table-title">Data preview</h2><span id="page-range" aria-live="polite"></span></header>
+        <div class="table-scroll" tabindex="0" aria-label="Scrollable CSV preview"><table id="table"></table></div>
+        <footer class="paging">
+          <button class="button secondary" type="button" id="prev">Previous</button>
+          <button class="button secondary" type="button" id="next">Next</button>
+        </footer>
+      </section>
+    </div>
+  </main>
+<script>const bundledSampleCsv = "Date,Project,Title,Minutes,Status,Notes\n2026-12-01,Devtrail,Sketch the project panel,45,Shipped,Reviewed the layout\n2026-12-02,Portfolio,Write project summaries,30,Shipped,Included screenshots\n2026-12-02,TableLens,Explore CSV formats,55,Shipped,Checked Turkish characters\n2026-12-03,Devtrail,Build the riverbank,70,Shipped,Refined the palette\n2026-12-04,TableLens,Write the parser,65,Shipped,Handled quoted values\n2026-12-04,Portfolio,Restructure the landing page,65,In progress,\n2026-12-05,Devtrail,Adjust camera controls,95,Shipped,Tested in Chrome\n2026-12-06,TableLens,Design the overview,85,Shipped,Added summary cards\n2026-12-07,Portfolio,Test smaller screens,45,Shipped,Checked navigation\n2026-12-08,Devtrail,Add a task checklist,40,Shipped,Connected browser storage\n2026-12-09,TableLens,Review sample charts,60,In progress,\n2026-12-10,Devtrail,Refine keyboard controls,60,In progress,Check focus order\n2026-12-10,Devtrail,Refine keyboard controls,60,In progress,Check focus order\n";</script>
+<script>
+"use strict";
+
+const tableLensOffline = (() => {
+  const delimiters = { comma: ",", semicolon: ";", tab: "\t", pipe: "|" };
+  const numberPattern = /^[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?$/;
+
+  function* records(text, delimiter) {
+    let row = [];
+    let field = "";
+    let quoted = false;
+    let closedQuote = false;
+    let touched = false;
+    let line = 1;
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            quoted = false;
+            closedQuote = true;
+          }
+        } else {
+          field += char;
+          if (char === "\n" || (char === "\r" && text[i + 1] !== "\n")) line++;
+        }
+      } else if (char === delimiter) {
+        row.push(field);
+        field = "";
+        closedQuote = false;
+        touched = true;
+      } else if (char === "\r" || char === "\n") {
+        if (touched) yield { cells: [...row, field], line };
+        if (char === "\r" && text[i + 1] === "\n") i++;
+        line++;
+        row = [];
+        field = "";
+        closedQuote = false;
+        touched = false;
+      } else {
+        if (closedQuote) throw new Error(`CSV parsing failed on line ${line}. Check the quotes and delimiter.`);
+        if (char === '"' && !field) {
+          quoted = true;
+          touched = true;
+          continue;
+        }
+        field += char;
+        touched = true;
+      }
+    }
+    if (quoted) throw new Error(`An open quote needs closing near line ${line}.`);
+    if (touched) yield { cells: [...row, field], line };
+  }
+
+  function guessDelimiter(text) {
+    let best = { name: "comma", share: 0, count: 0 };
+    for (const [name, delimiter] of Object.entries(delimiters)) {
+      const widths = [];
+      try {
+        for (const { cells } of records(text, delimiter)) {
+          widths.push(cells.length);
+          if (widths.length === 25) break;
+        }
+      } catch {
+        continue;
+      }
+      if (!widths.length || widths[0] < 2) continue;
+      const count = widths.filter((width) => width === widths[0]).length;
+      const share = count / widths.length;
+      if (share > best.share || (share === best.share && count > best.count)) best = { name, share, count };
+    }
+    return best.name;
+  }
+
+  async function decode(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] === 255 && bytes[1] === 254) return [new TextDecoder("utf-16le").decode(bytes), "UTF-16"];
+    if (bytes[0] === 254 && bytes[1] === 255) return [new TextDecoder("utf-16be").decode(bytes), "UTF-16"];
+    try {
+      return [new TextDecoder("utf-8", { fatal: true }).decode(bytes), "UTF-8"];
+    } catch {
+      return [new TextDecoder("windows-1254").decode(bytes), "Windows-1254"];
+    }
+  }
+
+  function columnNames(headers) {
+    const used = new Set();
+    return headers.map((value, index) => {
+      const base = value.trim() || `Column ${index + 1}`;
+      let name = base;
+      let suffix = 1;
+      while (used.has(name)) name = `${base} (${++suffix})`;
+      used.add(name);
+      return name;
+    });
+  }
+
+  function profileColumn(name, index, rows) {
+    const values = rows.map((row) => row[index]).filter(Boolean);
+    const nums = values.map((value) => numberPattern.test(value) ? Number(value.replace(",", ".")) : NaN);
+    let numeric = null;
+    if (nums.length && nums.every((number) => Math.abs(number) <= 1e100)) {
+      const total = nums.reduce((sum, number) => sum + number, 0);
+      numeric = { total, mean: total / nums.length, min: Math.min(...nums), max: Math.max(...nums) };
+    }
+    return { name, missing: rows.length - values.length, unique: new Set(values).size, numeric };
+  }
+
+  async function analyze(file, delimiter) {
+    const [text, encoding] = file ? await decode(file) : [bundledSampleCsv, "UTF-8"];
+    if (!text) throw new Error("The CSV file is empty.");
+    if (text.includes("\0")) throw new Error("This file contains binary data. Choose a CSV file.");
+    if (delimiter === "auto") delimiter = guessDelimiter(text);
+    const iterator = records(text, delimiters[delimiter]);
+    const headers = iterator.next().value?.cells;
+    if (!headers?.some((cell) => cell.trim())) throw new Error("The first row needs at least one column name.");
+    if (headers.length > 150) throw new Error("Use a file with no more than 150 columns.");
+    const rows = [];
+    const uniqueRows = new Set();
+    let shortRows = 0;
+    for (const { cells, line } of iterator) {
+      if (cells.length > headers.length) throw new Error(`Line ${line} has more fields than the header. Check the delimiter and quotes.`);
+      if (rows.length >= 30000 || (rows.length + 1) * headers.length > 400000) {
+        throw new Error("This table is too large. Try a smaller CSV.");
+      }
+      const row = cells.map((cell) => cell.trim());
+      if (row.length < headers.length) shortRows++;
+      while (row.length < headers.length) row.push("");
+      rows.push(row);
+      uniqueRows.add(JSON.stringify(row));
+    }
+    const columns = columnNames(headers).map((name, index) => profileColumn(name, index, rows));
+    return { rows, columns, delimiter, encoding, shortRows, duplicates: rows.length - uniqueRows.size,
+      missing: columns.reduce((sum, column) => sum + column.missing, 0) };
+  }
+
+  return { analyze };
+})();
+
+</script>
+<script>
+"use strict";
+
+const node = (id) => document.getElementById(id);
+const numbers = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const separators = { comma: "Comma", semicolon: "Semicolon", tab: "Tab", pipe: "Pipe" };
+const pageSize = 20;
+let result;
+let visibleRows = [];
+let filterData;
+let source;
+let page = 0;
+let request = 0;
+
+function make(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+
+function showError(message) {
+  node("error").textContent = message;
+  node("error").hidden = !message;
+}
+
+function formatNumber(value) {
+  const magnitude = Math.abs(value);
+  return magnitude && (magnitude < 0.01 || magnitude >= 1e12)
+    ? value.toExponential(2) : numbers.format(value);
+}
+
+function option(label, value) {
+  const entry = make("option", label);
+  entry.value = value;
+  return entry;
+}
+
+function columnIndex(pattern) {
+  return result.columns.findIndex(({ name }) => pattern.test(name));
+}
+
+function dateKey(value) {
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:$|[T ]\d)/.exec(value);
+  const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
+  const key = iso?.[1] ?? (dotted && `${dotted[3]}-${dotted[2].padStart(2, "0")}-${dotted[1].padStart(2, "0")}`);
+  if (!key) return "";
+  const date = new Date(`${key}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === key ? key : "";
+}
+
+function setupFilters() {
+  const date = columnIndex(/^(date|tarih)$/i);
+  const project = columnIndex(/^(project|proje)$/i);
+  const status = columnIndex(/^(status|durum)$/i);
+  const minutes = result.columns.findIndex(({ name, numeric }) => numeric && /^(minutes|dakika)$/i.test(name));
+  filterData = { project, status, minutes, dates: date < 0 ? [] : result.rows.map((row) => dateKey(row[date])) };
+  node("filters").hidden = date < 0 && project < 0 && status < 0;
+  node("filter-start-field").hidden = date < 0;
+  node("filter-end-field").hidden = date < 0;
+  node("minutes-metric").hidden = minutes < 0;
+  node("filter-start").value = "";
+  node("filter-end").value = "";
+  for (const [name, index] of [["project", project], ["status", status]]) {
+    const select = node(`filter-${name}`);
+    node(`filter-${name}-field`).hidden = index < 0;
+    const values = index < 0 ? [] : [...new Set(result.rows.map((row) => row[index]))].sort((a, b) => a.localeCompare(b));
+    filterData[`${name}Values`] = values;
+    select.replaceChildren(option(name === "project" ? "All projects" : "All statuses", ""),
+      ...values.map((value, key) => option(value || "(Blank)", key)));
+    select.value = "";
+  }
+}
+
+function applyFilters() {
+  const from = node("filter-start").value;
+  const to = node("filter-end").value;
+  const projectKey = node("filter-project").value;
+  const statusKey = node("filter-status").value;
+  const active = Boolean(from || to || projectKey || statusKey);
+  const invalid = Boolean(from && to && from > to);
+  const { project, status, dates, projectValues, statusValues, minutes } = filterData;
+  if (invalid) visibleRows = [];
+  else if (!active) visibleRows = result.rows;
+  else {
+    visibleRows = result.rows.filter((row, index) => {
+      const date = dates[index];
+      return (!(from || to) || (date && (!from || date >= from) && (!to || date <= to)))
+        && (projectKey === "" || row[project] === projectValues[projectKey])
+        && (statusKey === "" || row[status] === statusValues[statusKey]);
+    });
+  }
+  page = 0;
+  node("clear-filters").disabled = !active;
+  node("filter-result").dataset.invalid = String(invalid);
+  node("filter-result").textContent = invalid
+    ? "The end date must be on or after the start date."
+    : `Showing ${formatNumber(visibleRows.length)} of ${formatNumber(result.rows.length)} rows`;
+
+  let { missing, duplicates } = result;
+  let totalMinutes = minutes < 0 ? 0 : result.columns[minutes].numeric.total;
+  if (active) {
+    missing = 0;
+    totalMinutes = 0;
+    const unique = new Set();
+    for (const row of visibleRows) {
+      for (const value of row) if (value === "") missing++;
+      if (minutes >= 0 && row[minutes]) totalMinutes += Number(row[minutes].replace(",", "."));
+      unique.add(JSON.stringify(row));
+    }
+    duplicates = visibleRows.length - unique.size;
+  }
+  node("rows").textContent = formatNumber(visibleRows.length);
+  node("missing").textContent = formatNumber(missing);
+  node("duplicates").textContent = formatNumber(duplicates);
+  node("total-minutes").textContent = formatNumber(totalMinutes);
+  renderChart();
+  renderProfile();
+  renderPreview();
+}
+
+function showDashboard(data, name) {
+  result = data;
+  page = 0;
+  node("filename").textContent = name;
+  const padded = data.shortRows ? ` · ${formatNumber(data.shortRows)} short rows padded with blanks` : "";
+  node("format").textContent = `${separators[data.delimiter]} · ${data.encoding}${padded}`;
+  node("columns").textContent = formatNumber(data.columns.length);
+
+  for (const id of ["group", "profile"]) {
+    node(id).replaceChildren(...data.columns.map(({ name }, index) => option(name, index)));
+  }
+  const group = columnIndex(/^(project|proje)$/i);
+  const textColumn = data.columns.findIndex(({ numeric }) => !numeric);
+  node("group").value = Math.max(0, group >= 0 ? group : textColumn);
+  const measures = [option("Row count", "count")];
+  data.columns.forEach((column, index) => {
+    if (!column.numeric) return;
+    measures.push(option(`Sum of ${column.name}`, `sum:${index}`),
+      option(`Average of ${column.name}`, `mean:${index}`));
+  });
+  node("measure").replaceChildren(...measures);
+  setupFilters();
+  const { minutes } = filterData;
+  if (minutes >= 0) {
+    node("measure").value = `sum:${minutes}`;
+    node("profile").value = minutes;
+  }
+  node("dashboard").hidden = false;
+  applyFilters();
+}
+
+function renderChart() {
+  const column = Number(node("group").value);
+  const [operation, measure] = node("measure").value.split(":");
+  const groups = new Map();
+  for (const row of visibleRows) {
+    if (operation !== "count" && row[measure] === "") continue;
+    const key = row[column];
+    const group = groups.get(key) ?? { count: 0, sum: 0 };
+    group.count++;
+    if (operation !== "count") group.sum += Number(row[measure].replace(",", "."));
+    groups.set(key, group);
+  }
+  const ranked = [...groups].map(([key, { count, sum }]) => ({
+    label: key || "(Blank)", value: operation === "count" ? count : operation === "sum" ? sum : sum / count,
+  })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  const visible = ranked.slice(0, 8);
+  node("chart-summary").textContent = ranked.length
+    ? `Showing ${visible.length} of ${formatNumber(ranked.length)} groups, ordered by value.`
+    : "No data to chart.";
+  const max = Math.max(0, ...visible.map(({ value }) => value));
+  const min = Math.min(0, ...visible.map(({ value }) => value));
+  const range = max - min || 1;
+  const chart = visible.map(({ label, value }) => {
+    const row = make("li");
+    const name = make("span", label, "chart-name");
+    name.title = label;
+    const track = make("div", undefined, "track");
+    track.setAttribute("aria-hidden", "true");
+    const bar = make("span", undefined, value < 0 ? "fill negative" : "fill");
+    bar.style.left = `${(Math.min(0, value) - min) * 100 / range}%`;
+    bar.style.width = `${Math.abs(value) * 100 / range}%`;
+    track.append(bar);
+    row.append(name, track, make("strong", formatNumber(value), "chart-value"));
+    return row;
+  });
+  node("chart").replaceChildren(...chart);
+}
+
+function renderProfile() {
+  const index = Number(node("profile").value);
+  let { missing, unique, numeric } = result.columns[index];
+  if (visibleRows !== result.rows) {
+    const values = visibleRows.map((row) => row[index]).filter(Boolean);
+    missing = visibleRows.length - values.length;
+    unique = new Set(values).size;
+    if (numeric && values.length) {
+      const list = values.map((value) => Number(value.replace(",", ".")));
+      const total = list.reduce((sum, value) => sum + value, 0);
+      numeric = { total, mean: total / list.length, min: Math.min(...list), max: Math.max(...list) };
+    } else {
+      numeric = null;
+    }
+  }
+  const metrics = [["Non-empty values", visibleRows.length - missing], ["Missing cells", missing], ["Distinct values", unique]];
+  if (numeric) metrics.push(["Sum", numeric.total], ["Average", numeric.mean], ["Minimum", numeric.min], ["Maximum", numeric.max]);
+  const items = metrics.map(([label, value]) => {
+    const row = make("div");
+    row.append(make("dt", label), make("dd", formatNumber(value)));
+    return row;
+  });
+  node("profile-data").replaceChildren(...items);
+}
+
+function renderPreview() {
+  const header = make("thead");
+  const titles = make("tr");
+  for (const { name } of result.columns) {
+    const cell = make("th", name);
+    cell.scope = "col";
+    titles.append(cell);
+  }
+  header.append(titles);
+  const body = make("tbody");
+  const start = page * pageSize;
+  const end = Math.min(start + pageSize, visibleRows.length);
+  for (const row of visibleRows.slice(start, end)) {
+    const item = make("tr");
+    for (const value of row) {
+      const cell = make("td", value || "—");
+      if (value === "") {
+        cell.dataset.missing = "";
+        cell.title = "Missing value";
+      }
+      item.append(cell);
+    }
+    body.append(item);
+  }
+  node("table").replaceChildren(header, body);
+  node("page-range").textContent = end
+    ? `${formatNumber(start + 1)}–${formatNumber(end)} of ${formatNumber(visibleRows.length)} rows`
+    : "No data rows";
+  node("prev").disabled = page === 0;
+  node("next").disabled = end >= visibleRows.length;
+}
+
+async function loadSource(file, name) {
+  const id = ++request;
+  showError("");
+  node("loading").hidden = false;
+  try {
+    if (file?.size > 5 * 1024 * 1024) throw new Error("Use a CSV file no larger than 5 MB.");
+    const delimiter = node("delimiter").value;
+    const data = typeof tableLensOffline === "undefined"
+      ? await analyzeOnServer(file, delimiter) : await tableLensOffline.analyze(file, delimiter);
+    if (id === request) showDashboard(data, name);
+  } catch (error) {
+    if (id === request) showError(error.message);
+  } finally {
+    if (id === request) node("loading").hidden = true;
+  }
+}
+
+async function analyzeOnServer(file, delimiter) {
+  const content = file ?? await fetch("/sample.csv").then((response) => {
+    if (!response.ok) throw new Error("Could not load the sample file.");
+    return response.blob();
+  });
+  const response = await fetch(`/analyze?delimiter=${encodeURIComponent(delimiter)}`, { method: "POST", body: content });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Could not read the CSV.");
+  return data;
+}
+
+function selectFile(file) {
+  if (!file) return;
+  source = { file, name: file.name };
+  void loadSource(source.file, source.name);
+}
+
+function loadSample() {
+  node("delimiter").value = "auto";
+  source = { file: null, name: "sample.csv" };
+  void loadSource(source.file, source.name);
+}
+
+node("sample").addEventListener("click", loadSample);
+node("choose").addEventListener("click", () => node("file").click());
+node("file").addEventListener("change", (event) => {
+  selectFile(event.target.files[0]);
+  event.target.value = "";
+});
+node("delimiter").addEventListener("change", () => { if (source) void loadSource(source.file, source.name); });
+node("group").addEventListener("change", renderChart);
+node("measure").addEventListener("change", renderChart);
+node("profile").addEventListener("change", renderProfile);
+for (const id of ["filter-start", "filter-end", "filter-project", "filter-status"]) {
+  node(id).addEventListener("change", applyFilters);
+}
+node("clear-filters").addEventListener("click", () => {
+  for (const id of ["filter-start", "filter-end", "filter-project", "filter-status"]) node(id).value = "";
+  applyFilters();
+});
+node("prev").addEventListener("click", () => { page--; renderPreview(); });
+node("next").addEventListener("click", () => { page++; renderPreview(); });
+
+const drop = node("drop");
+drop.addEventListener("dragover", (event) => { event.preventDefault(); drop.dataset.drag = "true"; });
+drop.addEventListener("dragleave", (event) => { if (!drop.contains(event.relatedTarget)) delete drop.dataset.drag; });
+drop.addEventListener("drop", (event) => {
+  event.preventDefault();
+  delete drop.dataset.drag;
+  selectFile(event.dataTransfer.files[0]);
+});
+loadSample();
+
+</script>
+</body>
+</html>

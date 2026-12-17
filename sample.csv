@@ -1,0 +1,14 @@
+Date,Project,Title,Minutes,Status,Notes
+2026-12-01,Devtrail,Sketch the project panel,45,Shipped,Reviewed the layout
+2026-12-02,Portfolio,Write project summaries,30,Shipped,Included screenshots
+2026-12-02,TableLens,Explore CSV formats,55,Shipped,Checked Turkish characters
+2026-12-03,Devtrail,Build the riverbank,70,Shipped,Refined the palette
+2026-12-04,TableLens,Write the parser,65,Shipped,Handled quoted values
+2026-12-04,Portfolio,Restructure the landing page,65,In progress,
+2026-12-05,Devtrail,Adjust camera controls,95,Shipped,Tested in Chrome
+2026-12-06,TableLens,Design the overview,85,Shipped,Added summary cards
+2026-12-07,Portfolio,Test smaller screens,45,Shipped,Checked navigation
+2026-12-08,Devtrail,Add a task checklist,40,Shipped,Connected browser storage
+2026-12-09,TableLens,Review sample charts,60,In progress,
+2026-12-10,Devtrail,Refine keyboard controls,60,In progress,Check focus order
+2026-12-10,Devtrail,Refine keyboard controls,60,In progress,Check focus order

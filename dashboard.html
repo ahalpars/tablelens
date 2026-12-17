@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TableLens — CSV Explorer</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="#"><span class="logo" aria-hidden="true">▦</span> TableLens</a>
+    <span class="local"><i></i> Runs locally</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>CSV Explorer</h1><p>Inspect a dataset, chart its values, and spot missing data.</p></div>
+      <button id="sample" class="button secondary" type="button">Load sample</button>
+    </div>
+    <section class="upload" id="drop" aria-label="Load a CSV file">
+      <span class="upload-icon" aria-hidden="true">↑</span>
+      <div class="upload-copy"><strong>Drop a CSV here</strong><span>Up to 5 MB</span></div>
+      <div class="upload-actions">
+        <label class="delimiter" for="delimiter">Delimiter
+          <select id="delimiter"><option value="auto">Auto detect</option><option value="comma">Comma</option>
+          <option value="semicolon">Semicolon</option><option value="tab">Tab</option><option value="pipe">Pipe</option></select>
+        </label>
+        <button id="choose" class="button primary" type="button">Choose file</button>
+        <input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" id="file" hidden>
+      </div>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="loading" class="loading" role="status" hidden>Analyzing file…</p>
+    <div id="dashboard" hidden>
+      <header class="dataset"><h2 id="filename"></h2><span id="format"></span></header>
+      <section class="panel filters" id="filters" aria-labelledby="filters-title" hidden>
+        <header class="panel-head">
+          <h2 id="filters-title">Filters</h2>
+          <button class="button secondary" type="button" id="clear-filters" disabled>Clear filters</button>
+        </header>
+        <div class="filter-controls">
+          <label id="filter-start-field" for="filter-start">From <input id="filter-start" type="date"></label>
+          <label id="filter-end-field" for="filter-end">To <input id="filter-end" type="date"></label>
+          <label id="filter-project-field" for="filter-project">Project <select id="filter-project"></select></label>
+          <label id="filter-status-field" for="filter-status">Status <select id="filter-status"></select></label>
+        </div>
+        <p id="filter-result" class="filter-result" role="status"></p>
+      </section>
+      <section class="metrics" aria-label="Dataset summary">
+        <div class="metric"><span>Rows</span><strong id="rows"></strong></div>
+        <div class="metric"><span>Columns</span><strong id="columns"></strong></div>
+        <div class="metric"><span>Missing cells</span><strong id="missing"></strong></div>
+        <div class="metric"><span>Duplicate rows</span><strong id="duplicates"></strong></div>
+        <div class="metric metric-minutes" id="minutes-metric" hidden><span>Total minutes</span><strong id="total-minutes"></strong></div>
+      </section>
+      <div class="analysis">
+        <section class="panel" aria-labelledby="chart-title">
+          <header class="panel-head"><h2 id="chart-title">Group comparison</h2></header>
+          <div class="chart-controls">
+            <label for="group">Group by <select id="group"></select></label>
+            <label for="measure">Measure <select id="measure"></select></label>
+          </div>
+          <p class="chart-summary" id="chart-summary"></p>
+          <ol id="chart" class="chart" aria-label="Group comparison values"></ol>
+        </section>
+        <section class="panel" aria-labelledby="stats-title">
+          <header class="panel-head"><h2 id="stats-title">Column statistics</h2></header>
+          <label for="profile" class="profile-control">Column <select id="profile"></select></label>
+          <dl id="profile-data" class="profile-data"></dl>
+        </section>
+      </div>
+      <section class="panel preview" aria-labelledby="table-title">
+        <header class="panel-head"><h2 id="table-title">Data preview</h2><span id="page-range" aria-live="polite"></span></header>
+        <div class="table-scroll" tabindex="0" aria-label="Scrollable CSV preview"><table id="table"></table></div>
+        <footer class="paging">
+          <button class="button secondary" type="button" id="prev">Previous</button>
+          <button class="button secondary" type="button" id="next">Next</button>
+        </footer>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
